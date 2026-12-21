@@ -1,17 +1,56 @@
+# docker/Dockerfile uses git rev-parse HEAD. Keep refs and an empty objects directory.
+.git/*
+!.git/HEAD
+!.git/packed-refs
+!.git/refs
+.git/refs/*
+!.git/refs/heads
+!.git/objects
+.git/objects/*
+
+# Local configuration and dependencies
 .bundle
 .env
 .env.*
+config/master.key
+config/credentials/*.key
+**/node_modules
+.pnpm-store
+vendor/bundle
+
+# Runtime data and generated assets
+log
+storage
+tmp
+public/system
+public/uploads
+public/packs*
+public/vite*
+*.dump
+*.rdb
+db/*.sqlite3*
+
+# Tests and reports
+spec
+__mocks__
+app/javascript/**/spec
+app/javascript/**/specs
+app/javascript/**/*.spec.js
+coverage
+buildreports
+
+# Development tools and CI
 docker-compose.*
 docker/Dockerfile
 docker/dockerfiles
-log
-storage
-public/system
-tmp
+.circleci
 .codeclimate.yml
-public/packs
-node_modules
-vendor/bundle
-.DS_Store
-*.swp
-*~
+.devcontainer
+.github
+.husky
+.idea
+.vscode
+.histoire
+**/.DS_Store
+**/*.swp
+**/*~
