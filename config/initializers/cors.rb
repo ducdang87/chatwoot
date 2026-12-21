@@ -10,14 +10,29 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
     resource '/audio/*', headers: :any, methods: [:get, :options]
     # Make the public endpoints accessible to the frontend
     resource '/public/api/*', headers: :any, methods: :any
+  end
 
-    if ActiveModel::Type::Boolean.new.cast(ENV.fetch('CW_API_ONLY_SERVER', false)) || Rails.env.development?
-      resource '*', headers: :any, methods: :any, expose: %w[access-token client uid expiry]
-    end
+  allowed_origins = ENV.fetch('CORS_ALLOWED_ORIGINS', '').split(',').map(&:strip).reject(&:empty?)
+  allowed_origins.map! do |origin|
+    origin = "https://#{origin}" if origin.start_with?('*.')
+    scheme, domain = origin.split('://*.', 2)
+    next origin unless domain
 
-    if ActiveModel::Type::Boolean.new.cast(ENV.fetch('ENABLE_API_CORS', false))
-      resource '/api/*', headers: :any, methods: :any, expose: %w[access-token client uid expiry]
-    end
+    %r{\A#{Regexp.escape(scheme)}://(?:[a-z0-9-]+\.)+#{Regexp.escape(domain)}\z}i
+  end
+
+  path = if Rails.env.development? || ActiveModel::Type::Boolean.new.cast(ENV['CW_API_ONLY_SERVER'])
+           '*'
+         elsif allowed_origins.any?
+           %r{\A/(?:api|auth)(?:/|\z)}
+           elsif ActiveModel::Type::Boolean.new.cast(ENV['ENABLE_API_CORS'])
+           '/api/*'
+         end
+  next unless path
+
+  allow do
+    origins allowed_origins.presence || '*'
+    resource path, headers: :any, methods: :any, expose: %w[access-token client uid expiry]
   end
 end
 
